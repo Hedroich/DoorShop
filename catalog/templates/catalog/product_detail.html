@@ -1,0 +1,64 @@
+{% extends "catalog/base.html" %}
+
+{% block title %}{{ product.name }} — DveriLux{% endblock %}
+
+{% block content %}
+<style>
+    .detail {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 24px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 24px;
+    }
+
+    .gallery img {
+        width: 100%;
+        max-height: 420px;
+        object-fit: cover;
+        border-radius: 8px;
+        margin-bottom: 10px;
+        background: #eef1f5;
+    }
+
+    .price {
+        font-size: 26px;
+        font-weight: 700;
+        margin: 12px 0;
+    }
+
+    .meta {
+        color: var(--muted);
+        font-size: 14px;
+        margin-bottom: 6px;
+    }
+
+    .back {
+        display: inline-block;
+        margin-bottom: 16px;
+        color: var(--accent);
+        text-decoration: none;
+    }
+</style>
+
+<a class="back" href="{% url 'catalog:product_list' %}">← Назад в каталог</a>
+
+<div class="detail">
+    <div class="gallery">
+        {% for img in product.images.all %}
+        <img src="{{ img.image.url }}" alt="{{ img.alt_text|default:product.name }}">
+        {% empty %}
+        <p class="meta">Фотографии пока не добавлены.</p>
+        {% endfor %}
+    </div>
+    <div>
+        <div class="meta">{{ product.category.name }} · {{ product.product_type.name }}</div>
+        <h1>{{ product.name }}</h1>
+        <div class="meta">Артикул (SKU): {{ product.sku }}</div>
+        <div class="price">{{ product.price }}</div>
+        <div class="meta">В наличии: {{ product.stock }} шт.</div>
+    </div>
+</div>
+{% endblock %}
