@@ -41,6 +41,34 @@
         color: var(--accent);
         text-decoration: none;
     }
+
+    .specs-title {
+        margin: 22px 0 10px;
+        font-size: 18px;
+    }
+
+    .specs-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+
+    .specs-table th,
+    .specs-table td {
+        padding: 9px 10px;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+    }
+
+    .specs-table th {
+        color: var(--muted);
+        font-weight: 500;
+        width: 50%;
+    }
+
+    .specs-table td {
+        font-weight: 600;
+    }
 </style>
 
 <a class="back" href="{% url 'catalog:product_list' %}">← Назад в каталог</a>
@@ -58,7 +86,27 @@
         <h1>{{ product.name }}</h1>
         <div class="meta">Артикул (SKU): {{ product.sku }}</div>
         <div class="price">{{ product.price }}</div>
+        {% if product.stock > 0 %}
         <div class="meta">В наличии: {{ product.stock }} шт.</div>
+        {% else %}
+        <div class="meta">Под заказ (на складе 0 шт.)</div>
+        {% endif %}
+
+        <h2 class="specs-title">Характеристики</h2>
+        {% if attribute_rows %}
+        <table class="specs-table">
+            <tbody>
+                {% for row in attribute_rows %}
+                <tr>
+                    <th>{{ row.name }}</th>
+                    <td>{{ row.value }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="meta">Характеристики пока не заполнены.</p>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

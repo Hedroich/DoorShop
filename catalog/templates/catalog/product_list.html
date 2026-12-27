@@ -4,16 +4,71 @@
 
 {% block content %}
 <style>
-    .filters {
+    .catalog-layout {
+        display: grid;
+        grid-template-columns: 290px minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+    }
+
+    .sidebar {
+        position: sticky;
+        top: 16px;
         background: var(--card);
         border: 1px solid var(--line);
         border-radius: 10px;
         padding: 16px;
-        margin-bottom: 24px;
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    }
+
+    .sidebar-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 14px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .sidebar-title {
+        margin: 0;
+        font-size: 16px;
+    }
+
+    .badge {
+        font-size: 12px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #eef2f7;
+        color: var(--accent);
+        font-weight: 600;
+    }
+
+    .filters-stack {
+        display: flex;
+        flex-direction: column;
         gap: 12px;
-        align-items: end;
+    }
+
+    .filter-group {
+        border-top: 1px solid var(--line);
+        padding-top: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .filter-group-title {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        font-weight: 700;
+    }
+
+    .range-pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
     }
 
     .field label {
@@ -30,13 +85,13 @@
         border: 1px solid var(--line);
         border-radius: 6px;
         background: #fff;
+        box-sizing: border-box;
     }
 
     .checks {
         display: flex;
-        flex-wrap: wrap;
-        gap: 14px;
-        padding-bottom: 8px;
+        flex-direction: column;
+        gap: 8px;
     }
 
     .check {
@@ -47,19 +102,31 @@
         cursor: pointer;
     }
 
-    .actions {
+    .choice-list {
         display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: 180px;
+        overflow-y: auto;
+        padding-right: 4px;
+    }
+
+    .actions {
+        display: grid;
+        grid-template-columns: 1fr auto;
         gap: 8px;
+        margin-top: 6px;
     }
 
     button,
     .reset {
-        padding: 9px 14px;
+        padding: 9px 12px;
         border-radius: 6px;
         border: 1px solid var(--accent);
         font-size: 14px;
         cursor: pointer;
         text-decoration: none;
+        text-align: center;
     }
 
     button {
@@ -72,9 +139,41 @@
         color: var(--accent);
     }
 
+    .catalog-main {
+        min-width: 0;
+    }
+
+    .toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .results-count {
+        font-size: 14px;
+        color: var(--muted);
+    }
+
+    .sort-box {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+    }
+
+    .sort-box select {
+        padding: 7px 10px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: #fff;
+    }
+
     .grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
         gap: 16px;
     }
 
@@ -131,92 +230,196 @@
         text-align: center;
         color: var(--muted);
     }
+
+    @media (max-width: 900px) {
+        .catalog-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .sidebar {
+            position: static;
+        }
+    }
 </style>
 
-<form class="filters" method="get">
-    <div class="field">
-        <label for="id_q">Поиск (название / SKU)</label>
-        <input id="id_q" type="text" name="q" value="{{ filters.q }}" placeholder="Metalux 651">
-    </div>
-
-    <div class="field">
-        <label for="id_category">Категория</label>
-        <select id="id_category" name="category">
-            <option value="">Все (по умолч. двери)</option>
-            {% for opt in category_options %}
-            <option value="{{ opt.slug }}" {% if opt.selected %}selected{% endif %}>
-                {{ opt.label }}
-            </option>
-            {% endfor %}
-        </select>
-    </div>
-
-    <div class="field">
-        <label for="id_type">Тип товара</label>
-        <select id="id_type" name="type">
-            <option value="">Любой</option>
-            {% for opt in type_options %}
-            <option value="{{ opt.code }}" {% if opt.selected %}selected{% endif %}>
-                {{ opt.name }}
-            </option>
-            {% endfor %}
-        </select>
-    </div>
-
-    <div class="field">
-        <label for="id_min_price">Цена от</label>
-        <input id="id_min_price" type="number" step="0.01" name="min_price" value="{{ filters.min_price }}">
-    </div>
-
-    <div class="field">
-        <label for="id_max_price">Цена до</label>
-        <input id="id_max_price" type="number" step="0.01" name="max_price" value="{{ filters.max_price }}">
-    </div>
-
-    <div class="checks">
-        <label class="check">
-            <input type="checkbox" name="in_stock" value="1" {% if filters.in_stock %}checked{% endif %}>
-            В наличии
-        </label>
-        <label class="check">
-            <input type="checkbox" name="on_order" value="1" {% if filters.on_order %}checked{% endif %}>
-            Под заказ
-        </label>
-    </div>
-
-    <div class="actions">
-        <button type="submit">Применить</button>
-        <a class="reset" href="{% url 'catalog:product_list' %}">Сброс</a>
-    </div>
-</form>
-
-{% if products %}
-<div class="grid">
-    {% for product in products %}
-    <article class="card">
-        {% with img=product.ordered_images.0 %}
-        {% if img %}
-        <img src="{{ img.image.url }}" alt="{{ img.alt_text|default:product.name }}">
-        {% else %}
-        <img src="" alt="{{ product.name }}">
-        {% endif %}
-        {% endwith %}
-        <div class="card-body">
-            <div class="meta">{{ product.category.name }} · SKU: {{ product.sku }}</div>
-            <h2 class="title">
-                <a href="{% url 'catalog:product_detail' product.slug %}">{{ product.name }}</a>
-            </h2>
-            {% if product.stock > 0 %}
-            <div class="meta">Остаток: {{ product.stock }} шт.</div>
-            {% else %}
-            <div class="meta">Под заказ (на складе 0 шт.)</div>
+<div class="catalog-layout">
+    <aside class="sidebar">
+        <div class="sidebar-head">
+            <h2 class="sidebar-title">Фильтры</h2>
+            {% if active_filters_count %}
+            <span class="badge">{{ active_filters_count }}</span>
             {% endif %}
-            <div class="price">{{ product.price }}</div>
         </div>
-    </article>
-    {% endfor %}
+
+        <form id="catalog-filter-form" class="filters-stack" method="get">
+            <div class="field">
+                <label for="id_q">Поиск (название / SKU)</label>
+                <input id="id_q" type="text" name="q" value="{{ filters.q }}" placeholder="Metalux 651">
+            </div>
+
+            <div class="field">
+                <label for="id_category">Категория</label>
+                <select id="id_category" name="category">
+                    <option value="">Все (по умолч. двери)</option>
+                    {% for opt in category_options %}
+                    <option value="{{ opt.slug }}" {% if opt.selected %}selected{% endif %}>
+                        {{ opt.label }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="id_type">Тип товара</label>
+                <select id="id_type" name="type">
+                    <option value="">Любой</option>
+                    {% for opt in type_options %}
+                    <option value="{{ opt.code }}" {% if opt.selected %}selected{% endif %}>
+                        {{ opt.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <div class="filter-group-title">Цена и наличие</div>
+                <div class="range-pair">
+                    <div class="field">
+                        <label for="id_min_price">Цена от</label>
+                        <input id="id_min_price" type="number" step="0.01" name="min_price"
+                            value="{{ filters.min_price }}">
+                    </div>
+                    <div class="field">
+                        <label for="id_max_price">Цена до</label>
+                        <input id="id_max_price" type="number" step="0.01" name="max_price"
+                            value="{{ filters.max_price }}">
+                    </div>
+                </div>
+
+                <div class="checks">
+                    <label class="check">
+                        <input type="checkbox" name="in_stock" value="1" {% if filters.in_stock %}checked{% endif %}>
+                        В наличии
+                    </label>
+                    <label class="check">
+                        <input type="checkbox" name="on_order" value="1" {% if filters.on_order %}checked{% endif %}>
+                        Под заказ
+                    </label>
+                    <label class="check">
+                        <input type="checkbox" name="has_photo" value="1" {% if filters.has_photo %}checked{% endif %}>
+                        Только с фото
+                    </label>
+                </div>
+            </div>
+
+            {% if attribute_filters %}
+            <div class="filter-group">
+                <div class="filter-group-title">Характеристики</div>
+                {% for af in attribute_filters %}
+                {% if af.input_type == "number" %}
+                <div class="field">
+                    <label>{{ af.name }}{% if af.unit %}, {{ af.unit }}{% endif %}</label>
+                    <div class="range-pair">
+                        <input type="number" step="any" name="attr_{{ af.slug }}_min" value="{{ af.min_val }}"
+                            placeholder="от">
+                        <input type="number" step="any" name="attr_{{ af.slug }}_max" value="{{ af.max_val }}"
+                            placeholder="до">
+                    </div>
+                </div>
+                {% elif af.input_type == "bool" %}
+                <label class="check">
+                    <input type="checkbox" name="attr_{{ af.slug }}" value="1" {% if af.checked %}checked{% endif %}>
+                    {{ af.name }}
+                </label>
+                {% else %}
+                {% if af.choice_options and af.use_checkboxes %}
+                <div class="field">
+                    <label>{{ af.name }}{% if af.unit %}, {{ af.unit }}{% endif %}</label>
+                    <div class="choice-list">
+                        {% for opt in af.choice_options %}
+                        <label class="check">
+                            <input
+                                type="checkbox"
+                                name="attr_{{ af.slug }}"
+                                value="{{ opt.value }}"
+                                {% if opt.selected %}checked{% endif %}
+                            >
+                            {{ opt.value }}
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% elif af.choice_options %}
+                <div class="field">
+                    <label for="id_attr_{{ af.slug }}">{{ af.name }}{% if af.unit %}, {{ af.unit }}{% endif %}</label>
+                    <select id="id_attr_{{ af.slug }}" name="attr_{{ af.slug }}">
+                        <option value="">Любое</option>
+                        {% for opt in af.choice_options %}
+                        <option value="{{ opt.value }}" {% if opt.selected %}selected{% endif %}>{{ opt.value }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% else %}
+                <div class="field">
+                    <label for="id_attr_{{ af.slug }}">{{ af.name }}{% if af.unit %}, {{ af.unit }}{% endif %}</label>
+                    <input id="id_attr_{{ af.slug }}" type="text" name="attr_{{ af.slug }}" value="{{ af.value }}">
+                </div>
+                {% endif %}
+                {% endif %}
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="actions">
+                <button type="submit">Применить</button>
+                <a class="reset" href="{% url 'catalog:product_list' %}">Сброс</a>
+            </div>
+        </form>
+    </aside>
+
+    <section class="catalog-main">
+        <div class="toolbar">
+            <div class="results-count">Найдено товаров: {{ products_count }}</div>
+            <div class="sort-box">
+                <label for="id_sort">Сортировка:</label>
+                <select id="id_sort" name="sort" form="catalog-filter-form" onchange="this.form.submit()">
+                    {% for opt in sort_options %}
+                    <option value="{{ opt.value }}" {% if opt.selected %}selected{% endif %}>{{ opt.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        {% if products %}
+        <div class="grid">
+            {% for product in products %}
+            <article class="card">
+                {% with img=product.ordered_images.0 %}
+                {% if img %}
+                <img src="{{ img.image.url }}" alt="{{ img.alt_text|default:product.name }}">
+                {% else %}
+                <img src="" alt="{{ product.name }}">
+                {% endif %}
+                {% endwith %}
+                <div class="card-body">
+                    <div class="meta">{{ product.category.name }} · SKU: {{ product.sku }}</div>
+                    <h2 class="title">
+                        <a href="{% url 'catalog:product_detail' product.slug %}">{{ product.name }}</a>
+                    </h2>
+                    {% if product.stock > 0 %}
+                    <div class="meta">Остаток: {{ product.stock }} шт.</div>
+                    {% else %}
+                    <div class="meta">Под заказ (на складе 0 шт.)</div>
+                    {% endif %}
+                    <div class="price">{{ product.price }}</div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty">По выбранным фильтрам товары не найдены.</div>
+        {% endif %}
+    </section>
 </div>
-{% else %}
-<div class="empty">По выбранным фильтрам товары не найдены.</div>
-{% endif %}
 {% endblock %}
